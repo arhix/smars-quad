@@ -1,50 +1,72 @@
 #include <Wire.h>
 #include <Adafruit_PWMServoDriver.h>
-
-int pulseWidth(int angle);
+#include "robot.h"
 
 Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver();
-
-#define MIN_PULSE_WIDTH 650
-#define MAX_PULSE_WIDTH 2350
-#define DEFAULT_PULSE_WIDTH 1500
-#define FREQUENCY 50
-
-uint8_t ServoCount = 0;
+Robot robot(&pwm);
 
 void setup()
 {
-  Serial.begin(9800);
+  Serial.begin(9600);
   pwm.begin();
   pwm.setPWMFreq(FREQUENCY);
   yield();
   delay(1000);
 
-  // init position
-  pwm.setPWM(0, 0, pulseWidth(50)); //knee f left
-  pwm.setPWM(1, 0, pulseWidth(130));
-  pwm.setPWM(2, 0, pulseWidth(120)); //knee f right
-  pwm.setPWM(3, 0, pulseWidth(130));
-  pwm.setPWM(4, 0, pulseWidth(120)); //knee b left
-  pwm.setPWM(5, 0, pulseWidth(130));
-  pwm.setPWM(6, 0, pulseWidth(50)); //knee b right
-  pwm.setPWM(7, 0, pulseWidth(130));
-  Serial.println("servoDefault status: executed");
+  // Initialize legs with their servo pins and invert flags
+  // FL_LEG (Front-Left): pins 0, 1, not inverted
+  robot.addLeg(FL_LEG, 0, 1, true);
+  
+  // FR_LEG (Front-Right): pins 2, 3, inverted
+  robot.addLeg(FR_LEG, 2, 3, false);
+
+  // BL_LEG (Back-Left): pins 4, 5, inverted
+  robot.addLeg(BL_LEG, 4, 5, false);
+  
+  // BR_LEG (Back-Right): pins 6, 7, not inverted
+  robot.addLeg(BR_LEG, 6, 7, true);
+
+  robot.setLegPosition(FL_LEG, 90, 90, false);
+  robot.setLegPosition(FR_LEG, 90, 90);
+  robot.setLegPosition(BL_LEG, 90, 90);
+  robot.setLegPosition(BR_LEG, 90, 90);
+
+  // robot.initializeServos();
+  Serial.println("Quadruped robot initialized!");
+  delay(2000);
 }
 
 void loop()
 {
-  delay(1000);
-  pwm.setPWM(0, 0, pulseWidth(0)); //knee f left
-  pwm.setPWM(2, 0, pulseWidth(180)); //knee f right
-  pwm.setPWM(4, 0, pulseWidth(180)); //knee b left
-  pwm.setPWM(6, 0, pulseWidth(0)); //knee b right
-}
+  // move FL_LEG hip from 0 to 180 and back
+  for (int angle = 0; angle <= 180; angle += 5) {
+    robot.setLegPosition(FL_LEG, angle, 90, false);
+    delay(100);
+  }
+  for (int angle = 180; angle >= 0; angle -= 5) {
+    robot.setLegPosition(FL_LEG, angle, 90, false);
+    delay(100);
+  }
 
-int pulseWidth(int angle)
-{
-  int pulse_wide, analog_value;
-  pulse_wide = map(angle, 0, 180, MIN_PULSE_WIDTH, MAX_PULSE_WIDTH);
-  analog_value = int(float(pulse_wide) / 1000000 * FREQUENCY * 4096);
-  return analog_value;
+  // Serial.println("Walking forward...");
+  // robot.walkForward(2, 200);
+  // delay(1000);
+
+  // Serial.println("Walking backward...");
+  // robot.walkBackward(2, 200);
+  // delay(1000);
+
+  // Serial.println("Turning left...");
+  // robot.turnLeft(1, 200);
+  // delay(1000);
+
+  // Serial.println("Turning right...");
+  // robot.turnRight(1, 200);
+  // delay(1000);
+
+  // Return to rest
+  // robot.restPosition();
+  // delay(3000);
+// }
+  // delay(3000);
 }
